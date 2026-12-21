@@ -183,11 +183,11 @@ product = st.selectbox("Product", names, key=f"prod_{category}_{wanted}",
 info = cat_products[product]
 
 c1, c2, c3 = st.columns(3)
-price = c1.number_input("Selling price (DZ)", min_value=1.0, value=float(info["price"]),
+price = c1.number_input("Selling price (DA)", min_value=1.0, value=float(info["price"]),
                         step=50.0, key=f"price_{product}")
-cost = c2.number_input("Purchase cost (DZ)", min_value=0.0, value=float(info["cost"]),
+cost = c2.number_input("Purchase cost (DA)", min_value=0.0, value=float(info["cost"]),
                        step=50.0, key=f"cost_{product}")
-c3.metric("Profit per unit (no discount)", f"{price - cost:,.0f} DZ")
+c3.metric("Profit per unit (no discount)", f"{price - cost:,.0f} DA")
 
 # The owner decides the rules.
 r1, r2_col = st.columns(2)
@@ -249,10 +249,10 @@ if discount_allowed:
                    "You can continue, but you may lose money.")
     elif discount > 0 and price * (1 - discount / 100) > cost:
         st.success(f"✅ {discount}% is inside the {category} limit ({limit}%): each discounted unit "
-                   f"still earns {price * (1 - discount / 100) - cost:,.0f} DZ.")
+                   f"still earns {price * (1 - discount / 100) - cost:,.0f} DA.")
     if discount > 0 and price * (1 - discount / 100) < cost:
-        st.warning(f"⚠️ Discounted price ({price * (1 - discount / 100):,.0f} DZ) is below the purchase "
-                   f"cost ({cost:,.0f} DZ): each discounted unit is sold at a loss.")
+        st.warning(f"⚠️ Discounted price ({price * (1 - discount / 100):,.0f} DA) is below the purchase "
+                   f"cost ({cost:,.0f} DA): each discounted unit is sold at a loss.")
     st.caption(f"💡 Break-even discount for this product: **{break_even:.1f}%** "
                "(above it, discounted units are sold below cost).")
 else:
@@ -267,7 +267,7 @@ signature = (category, product, price, cost, discount, qty, int(sales_today))
 def saved_log():
     """Saved tries (lines written by an older version of the app are ignored, no crash)."""
     need = {"Department", "Product", "Sales today", "Pieces", "Discount %", "Expected units",
-            "Profit (DZ)", "Result", "vs no discount (DZ)", "clear"}
+            "Profit (DA)", "Result", "vs no discount (DA)", "clear"}
     return [r for r in st.session_state.get("log", []) if need <= set(r)]
 
 
@@ -282,9 +282,9 @@ if st.button("🔮 Predict tomorrow: profit or loss?"):
     _base = economics(units_base, price, cost, 0, 0)
     _row = {"Department": category, "Product": product, "Sales today": int(sales_today), "Pieces": qty if discount > 0 else 0,
             "Discount %": int(discount), "Expected units": round(units_now, 1),
-            "Profit (DZ)": round(_now["profit"]),
+            "Profit (DA)": round(_now["profit"]),
             "Result": "✅ Profit" if _now["profit"] >= 0 else "🔻 Loss",
-            "vs no discount (DZ)": round(_now["profit"] - _base["profit"]),
+            "vs no discount (DA)": round(_now["profit"] - _base["profit"]),
             "clear": bool(discount == 0 or abs(units_now - units_base) >= 0.5)}
     _key = ("Department", "Product", "Sales today", "Pieces", "Discount %")
     _log = [r for r in saved_log() if tuple(r[k] for k in _key) != tuple(_row[k] for k in _key)]
@@ -300,19 +300,19 @@ if saved and saved[0] == signature:
         st.info("ℹ️ You chose no discount.")
     elif abs(now["units"] - base["units"]) < 0.5:       # difference too small: model noise
         st.info(f"➖ With your {discount}% discount you earn almost the same as with no discount "
-                f"({base['profit']:,.0f} DZ). The difference is too small to be sure.")
+                f"({base['profit']:,.0f} DA). The difference is too small to be sure.")
     elif gain >= 0:
-        st.info(f"👍 Your {discount}% discount earns you {gain:,.0f} DZ MORE than selling with no discount "
-                f"({base['profit']:,.0f} DZ).")
+        st.info(f"👍 Your {discount}% discount earns you {gain:,.0f} DA MORE than selling with no discount "
+                f"({base['profit']:,.0f} DA).")
     else:
-        st.info(f"👎 Your {discount}% discount earns you {abs(gain):,.0f} DZ LESS than selling with no discount "
-                f"({base['profit']:,.0f} DZ). "
+        st.info(f"👎 Your {discount}% discount earns you {abs(gain):,.0f} DA LESS than selling with no discount "
+                f"({base['profit']:,.0f} DA). "
                 f"{'You still make a profit.' if now['profit'] >= 0 else 'And you are losing money.'}")
     k1, k2, k3, k4 = st.columns(4)
     for col, name, value in [(k1, "📦 Expected sales", f"{fmt_units(now['units'])} units"),
-                             (k2, "💵 Revenue", f"{now['revenue']:,.0f} DZ"),
-                             (k3, "🧾 Purchase cost", f"{now['cost']:,.0f} DZ"),
-                             (k4, "💚 Profit / loss", f"{now['profit']:,.0f} DZ")]:
+                             (k2, "💵 Revenue", f"{now['revenue']:,.0f} DA"),
+                             (k3, "🧾 Purchase cost", f"{now['cost']:,.0f} DA"),
+                             (k4, "💚 Profit / loss", f"{now['profit']:,.0f} DA")]:
         col.markdown(f'<div class="card"><h4>{name}</h4><h2>{value}</h2></div>', unsafe_allow_html=True)
     if discount > 0 and qty > now["units"] + 0.5:
         st.info(f"You chose a lot of {qty} pieces but only about {fmt_units(now['units'])} are expected to sell, "
@@ -329,13 +329,13 @@ if dept_rows:
     dept_df = pd.DataFrame(dept_rows)
     mine = dept_df[(dept_df["Product"] == product) & dept_df["clear"]]
     if len(mine):
-        top = mine.loc[mine["Profit (DZ)"].idxmax()]
+        top = mine.loc[mine["Profit (DA)"].idxmax()]
         if int(top["Discount %"]) == 0:
-            st.success(f"🏆 Best try for {product}: **no discount** → expected profit **{top['Profit (DZ)']:,.0f} DZ**.")
+            st.success(f"🏆 Best try for {product}: **no discount** → expected profit **{top['Profit (DA)']:,.0f} DA**.")
         else:
             st.success(f"🏆 Best try for {product}: discount **{int(top['Discount %'])}%** on "
-                       f"**{int(top['Pieces'])} pieces** → expected profit **{top['Profit (DZ)']:,.0f} DZ**.")
-    shown = dept_df.drop(columns=["Department", "clear"]).sort_values("Profit (DZ)", ascending=False)
+                       f"**{int(top['Pieces'])} pieces** → expected profit **{top['Profit (DA)']:,.0f} DA**.")
+    shown = dept_df.drop(columns=["Department", "clear"]).sort_values("Profit (DA)", ascending=False)
     st.dataframe(shown, hide_index=True, width="stretch")
     st.caption(f"Every time you press Predict, the try is saved in the {category} table "
                "(✅ profit / 🔻 loss). Each department has its own table.")
@@ -356,10 +356,10 @@ best, best_lim = reliable.loc[reliable["Profit"].idxmax()], rel_limit.loc[rel_li
 zero_profit = int(table.loc[table["Discount"] == 0, "Profit"].iloc[0])
 
 st.markdown(f"""<div class="advisor"><b>🧠 Smart Advisor</b> (lot of {eff_qty} piece(s))<br>
-Best discount overall: <b>{int(best['Discount'])}%</b> &rarr; profit {best['Profit']:,.0f} DZ
-(no discount: {zero_profit:,.0f} DZ).<br>
+Best discount overall: <b>{int(best['Discount'])}%</b> &rarr; profit {best['Profit']:,.0f} DA
+(no discount: {zero_profit:,.0f} DA).<br>
 Best discount inside your {category} limit ({limit}%): <b>{int(best_lim['Discount'])}%</b>
-&rarr; profit {best_lim['Profit']:,.0f} DZ.</div>""", unsafe_allow_html=True)
+&rarr; profit {best_lim['Profit']:,.0f} DA.</div>""", unsafe_allow_html=True)
 st.write("")
 
 left_chart, right_chart = st.columns(2)
@@ -367,7 +367,7 @@ with left_chart:
     st.markdown("**💰 Profit for each discount (bars)**")
     bars = alt.Chart(table).mark_bar(cornerRadiusTopLeft=6, cornerRadiusTopRight=6).encode(
         x=alt.X("Discount:O", title="Discount (%)"),
-        y=alt.Y("Profit:Q", title="Expected profit (DZ)"),
+        y=alt.Y("Profit:Q", title="Expected profit (DA)"),
         color=alt.condition(alt.datum.Profit >= 0, alt.value(GREEN), alt.value(RED)),
         opacity=alt.condition(alt.datum.Discount == int(discount), alt.value(1), alt.value(0.55)),
         tooltip=["Discount", "Units", "Revenue", "Profit"])
@@ -408,4 +408,4 @@ with st.expander("🧠 How the prediction works (algorithm)", expanded=False):
 
 st.markdown("---")
 st.caption("Educational project | Predictions are estimates, not guarantees | "
-           "Demonstration data and illustrative prices in DZ")
+           "Demonstration data and illustrative prices in DA")
